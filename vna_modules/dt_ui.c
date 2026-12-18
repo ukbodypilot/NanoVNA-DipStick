@@ -1920,11 +1920,16 @@ static void dt_select(void) {
   }
 }
 
+// dir is the screen direction: > 0 is down the screen, which steps a list down.
+// A value (frequency, length, VF, chart marker) goes UP as the wheel goes up the
+// screen, so it takes up = -dir. Before, one turn moved the menu down and the
+// frequency up, and Jog: reversed swapped both (NanoVNA-V2-DipStick issue #16).
 static void dt_move(int dir) {
-  if (U.view == V_TUNE) { dt_tune_move(dir); return; }
+  int up = -dir;
+  if (U.view == V_TUNE) { dt_tune_move(up); return; }
   if (U.view == V_COAXT) {                         // jog sets the real length
     if (U.cx_step != 0) return;
-    int v = U.cx_len10 + (dir > 0 ? 1 : -1) * dt_cx_steps[U.cx_lstep % 3];
+    int v = U.cx_len10 + (up > 0 ? 1 : -1) * dt_cx_steps[U.cx_lstep % 3];
     if (v < 0) v = 0;
     if (v > 9999) v = 9999;
     U.cx_len10 = (int16_t)v; U.dirty = true;
@@ -1940,7 +1945,7 @@ static void dt_move(int dir) {
     U.dirty = true;
     return;
   }
-  if (U.view == V_CABLE && dt_vf_on()) { dt_vf_nudge(dir); return; }   // don't wipe a typed VF by stepping cables
+  if (U.view == V_CABLE && dt_vf_on()) { dt_vf_nudge(up); return; }   // don't wipe a typed VF by stepping cables
   if (U.view == V_CABLE) {                         // list closed: jog still steps the coax type
     int c = (DT_COAX_IDX + (dir > 0 ? 1 : DT_COAX_COUNT - 1)) % DT_COAX_COUNT;
     dt_coax_set(c);
@@ -1955,7 +1960,7 @@ static void dt_move(int dir) {
   }
 #endif
   if (U.view == V_CHART) {                         // jog moves the marker
-    int mk = U.mk + dir;
+    int mk = U.mk + up;                            // up the screen: to the right, higher frequency
     if (mk >= 0 && mk < DT_CHART_MAX) U.mk = mk;
     U.mk_set = 1; U.dirty = true;
     return;
@@ -1964,8 +1969,8 @@ static void dt_move(int dir) {
     freq_t span = dt_band >= 0 ? dt_band_hi(dt_band) - dt_band_lo(dt_band) : frequency1 - frequency0;
     freq_t step = span / 50 ? span / 50 : 1;
     freq_t t = dt_target_freq ? dt_target_freq : get_sweep_frequency(ST_CENTER);
-    if (dir > 0 && t + step <= frequency1) t += step;
-    if (dir < 0 && t >= frequency0 + step) t -= step;
+    if (up > 0 && t + step <= frequency1) t += step;
+    if (up < 0 && t >= frequency0 + step) t -= step;
     dt_target_freq = t;
     U.dirty = true;
     return;

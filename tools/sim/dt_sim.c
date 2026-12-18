@@ -716,7 +716,7 @@ static int dt_sim_fv2(void) {
   push(); expect_view(V_CABLE, -1);
   dt_go(V_ADV, A_COAXT); push(); expect_view(V_COAXT, -1);
   if (DT_CFG_FLAGS & DT_FLAG_METRES) DT_CFG_FLAGS &= ~DT_FLAG_METRES;
-  U.cx_len10 = 0; U.cx_lstep = 2; for (int i = 0; i < 5; i++) jog(1); U.cx_lstep = 0;
+  U.cx_len10 = 0; U.cx_lstep = 2; for (int i = 0; i < 5; i++) jog(-1); U.cx_lstep = 0;
   snap("fv2_coaxt_length");
   keyl("NEXT"); snap("fv2_coaxt_open");
   cab_len = 15.24; cab_vf = 0.66; cab_k = 0.173; cab_z0 = 50; cab_end = 1; keyl("MEASURE");
@@ -936,7 +936,7 @@ int main(int argc, char **argv) {
   expect("SWR 1.20", fabs(M.swr - 1.20f) < 0.02f);
   expect("trim hint is SHORTEN (dip below target)", M.f_dip < M.target);
   shot("check_20m");
-  freq_t t0 = dt_target_freq; jog(1); expect("jog moves target up", dt_target_freq > t0);
+  freq_t t0 = dt_target_freq; jog(-1); expect("jog up the screen moves the target up (#16)", dt_target_freq > t0);
   printf("4a. Typing the TARGET (issue #68)\n");
   tap(160, DT_CHECK_TARGET_Y + 10); dt_build_model();
   expect("tapping TARGET opens the number pad, titled for it", U.view == V_KEYPAD && U.kp_target && !strcmp(M.title, "ENTER TARGET") && !U.kp[0]);
@@ -1071,7 +1071,7 @@ int main(int argc, char **argv) {
   expect("best seen starts at the reading", fabsf(U.tune_best - U.tune_swr) < 1e-4f);
   expect("1.20 in Tune Mode earns 5 stars", M.stars == 5);
   shot("tune");
-  jog(1); expect("jog moves 10 kHz and restarts best", U.tune_f == 14060000 && frequency0 == 14060000 && fabsf(U.tune_best - U.tune_swr) < 1e-4f);
+  jog(-1); expect("jog up the screen moves 10 kHz up and restarts best", U.tune_f == 14060000 && frequency0 == 14060000 && fabsf(U.tune_best - U.tune_swr) < 1e-4f);
   loop_once(); dt_build_model(); expect("above resonance reads inductive", U.tune_x > 0 && !strcmp(M.keys[2], "\x81"));
   push(); expect("jog push changes the step to 100 kHz", dt_tune_steps[U.tune_step] == 100000);
   keyl("\x81"); expect("- key steps down", U.tune_f == 13960000);
@@ -1289,7 +1289,7 @@ int main(int argc, char **argv) {
   expect("101 samples over the band view", M.chart_n == DT_CHART_MAX && M.f0 == frequency0);
   expect("marker starts on the dip (~14.050 MHz, SWR 1.20)", fabs((double)M.mk_f - 14.05e6) < 40e3 && fabsf(M.swr - 1.2f) < 0.05f);
   dt_render(); expect("chart_swr fits its display list", !dt_gfx_overflow()); shot("chart_swr");
-  int mk0 = U.mk; jog(1); jog(1); expect("jog moves the marker", U.mk == mk0 + 2 && U.mk_set);
+  int mk0 = U.mk; jog(-1); jog(-1); expect("jog up the screen moves the marker right", U.mk == mk0 + 2 && U.mk_set);
   loop_once(); expect("a moved marker stays put", U.mk == mk0 + 2);
   tap(DT_CHART_PX + 10, DT_CHART_PY + 100); expect("tap jumps the marker", U.mk <= 4);
   push(); expect("jog push: Smith chart", U.chart == DT_CHART_SMITH && U.view == V_CHART);
@@ -1413,7 +1413,7 @@ int main(int argc, char **argv) {
   uint8_t cx_saved_view = U.view, cx_saved_theme = DT_CFG_THEME, cx_saved_flags = DT_CFG_FLAGS, cx_saved_band = DT_CFG_BAND;
   dt_go(V_ADV, A_COAXT); push(); expect_view(V_COAXT, -1); shot("coaxt_length");
   if (DT_CFG_FLAGS & DT_FLAG_METRES) { DT_CFG_FLAGS &= ~DT_FLAG_METRES; }
-  U.cx_len10 = 0; U.cx_lstep = 2; for (int i = 0; i < 5; i++) jog(1); U.cx_lstep = 0; jog(1); jog(-1);
+  U.cx_len10 = 0; U.cx_lstep = 2; for (int i = 0; i < 5; i++) jog(-1); U.cx_lstep = 0; jog(-1); jog(1);
   expect("Coax Test: length 50.0 ft", U.cx_len10 == 500); shot("coaxt_length_set");
   dt_build_model(); expect("Coax Test: BACK key on the length step (it goes to Advanced)", M.keys[0] && !strcmp(M.keys[0], "BACK"));
   keyl("BACK"); expect_view(V_ADV, A_COAXT); push(); expect("Coax Test: back in, length kept", U.view == V_COAXT && U.cx_len10 == 500);
@@ -1512,13 +1512,13 @@ int main(int argc, char **argv) {
     expect("long press leaves the editor and keeps Custom", U.cab_pick && !U.vf_edit && (DT_CFG_FLAGS & DT_FLAG_VF_CUSTOM) && dt_vf_hh() == 72);
     keyl("CANCEL"); dt_build_model();
     expect("back on Custom 0.72", !U.cab_pick && fabs(M.cab_vf - 0.72f) < 0.001f);
-    jog(1); dt_build_model();
+    jog(-1); dt_build_model();
     expect("jog steps the custom velocity factor", !U.cab_pick && fabs(M.cab_vf - 0.73f) < 0.001f && (DT_CFG_FLAGS & DT_FLAG_VF_CUSTOM));
     keyl("COAX"); keyl("CUSTOM"); dt_vf_digit(2); dt_vf_digit(5); dt_vf_commit(); dt_build_model(); dt_render(); shot("cable_vf_low");
     expect("0.25 is refused: 0.30 or more", U.vf_edit && M.vf_err == 2 && dt_vf_hh() == 73);
     long_push(); keyl("CANCEL"); dt_build_model();
     expect("still Custom 0.73 after the refusal", !U.cab_pick && !U.vf_edit && fabs(M.cab_vf - 0.73f) < 0.001f);
-    for (int i = 0; i < 60; i++) jog(-1);
+    for (int i = 0; i < 60; i++) jog(1);
     dt_build_model();
     expect("the jog stops at 0.30", fabs(M.cab_vf - 0.30f) < 0.001f);
     keyl("COAX"); keyl("SELECT"); dt_build_model();
@@ -1561,14 +1561,14 @@ int main(int argc, char **argv) {
 
   printf("11d. Holding the jog keeps moving\n");
   dt_select_band(5); dt_band = 5; dt_go(V_CHECK, 0); loop_once();
-  { freq_t t0 = dt_target_freq; jog(1); freq_t step = dt_target_freq - t0;
-    t0 = dt_target_freq; jog_hold(1, 300);
+  { freq_t t0 = dt_target_freq; jog(-1); freq_t step = dt_target_freq - t0;
+    t0 = dt_target_freq; jog_hold(-1, 300);
     expect("a short press (under 0.4 s) moves once", dt_target_freq - t0 == step);
-    t0 = dt_target_freq; jog_hold(-1, 1400);
+    t0 = dt_target_freq; jog_hold(1, 1400);
     printf("     held 1.4 s: %d steps\n", (int)((t0 - dt_target_freq) / step));
     expect("held 1.4 s: keeps moving (about 8 steps)", t0 - dt_target_freq >= 6 * step && t0 - dt_target_freq <= 12 * step); }
   dt_tune_open(); loop_once();
-  { freq_t f0 = U.tune_f; jog_hold(1, 5000); int n = (int)((U.tune_f - f0) / dt_tune_steps[U.tune_step]);
+  { freq_t f0 = U.tune_f; jog_hold(-1, 5000); int n = (int)((U.tune_f - f0) / dt_tune_steps[U.tune_step]);
     printf("     Tune held 5 s: %d steps\n", n);
     expect("held 5 s in Tune: speeds up (more than 50 steps)", n > 50); }
   keyl("MENU");
